@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Toonstream API - Example Usage</title>
+    <link href="https://vjs.zencdn.net/8.6.1/video-js.css" rel="stylesheet" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .video-container {
+            margin-top: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #000;
+        }
+        .status {
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-weight: 500;
+        }
+        .status.loading {
+            background: #fff3cd;
+            color: #856404;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .stream-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+        .stream-info h3 {
+            margin-bottom: 10px;
+            color: #667eea;
+        }
+        .stream-url {
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            word-break: break-all;
+            font-family: monospace;
+            font-size: 12px;
+            margin-top: 5px;
+            border: 1px solid #ddd;
+        }
+        .type-toggle {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .type-btn {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .type-btn.active {
+            background: #667eea;
+            color: white;
+        }
+        .episode-fields {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎬 Toonstream API Demo</h1>
+        
+        <div class="card">
+            <h2 style="margin-bottom: 20px;">Extract HLS Stream</h2>
+            
+            <div class="form-group">
+                <label>API URL:</label>
+                <input type="text" id="apiUrl" value="https://your-api.vercel.app" placeholder="https://your-api.vercel.app">
+            </div>
+            
+            <div class="type-toggle">
+                <button class="type-btn active" onclick="setType('tv')">TV Episode</button>
+                <button class="type-btn" onclick="setType('movie')">Movie</button>
+            </div>
+            
+            <div class="form-group">
+                <label>Anime/Movie ID:</label>
+                <input type="text" id="animeId" value="summer-time-rendering-season-1-117933" placeholder="summer-time-rendering-season-1-117933">
+                <small style="color: #666; display: block; margin-top: 5px;">
+                    Get this from the toonstream.world URL
+                </small>
+            </div>
+            
+            <div id="episodeFields" class="episode-fields">
+                <div class="form-group">
+                    <label>Season:</label>
+                    <input type="number" id="season" value="1" min="1">
+                </div>
+                <div class="form-group">
+                    <label>Episode:</label>
+                    <input type="number" id="episode" value="2" min="1">
+                </div>
+            </div>
+            
+            <button class="btn" onclick="extractStream()" id="extractBtn">
+                🎬 Extract Stream
+            </button>
+            
+            <div id="status"></div>
+            <div id="streamInfo"></div>
+        </div>
+        
+        <div class="card" id="playerCard" style="display: none;">
+            <h2 style="margin-bottom: 20px;">Video Player</h2>
+            <div class="video-container">
+                <video id="player" class="video-js vjs-default-skin" controls preload="auto" width="100%" height="500">
+                    <p class="vjs-no-js">To view this video please enable JavaScript</p>
+                </video>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://vjs.zencdn.net/8.6.1/video.min.js"></script>
+    <script>
+        let player;
+        let currentType = 'tv';
+        
+        function setType(type) {
+            currentType = type;
+            
+            // Update button styles
+            document.querySelectorAll('.type-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // Show/hide episode fields
+            const episodeFields = document.getElementById('episodeFields');
+            if (type === 'tv') {
+                episodeFields.classList.remove('hidden');
+            } else {
+                episodeFields.classList.add('hidden');
+            }
+        }
+        
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.className = `status ${type}`;
+            statusDiv.textContent = message;
+            statusDiv.style.display = 'block';
+        }
+        
+        function showStreamInfo(data) {
+            const infoDiv = document.getElementById('streamInfo');
+            let html = '';
+            
+            if (data.strmup) {
+                html += `
+                    <div class="stream-info">
+                        <h3>📺 Primary Stream (strmup.to)</h3>
+                        <p><strong>Original:</strong></p>
+                        <div class="stream-url">${data.strmup.original}</div>
+                        <p style="margin-top: 10px;"><strong>HLS Stream:</strong></p>
+                        <div class="stream-url">${data.strmup.hls}</div>
+                        <p style="margin-top: 10px;"><strong>Proxied URL (Use this!):</strong></p>
+                        <div class="stream-url">${data.strmup.proxied}</div>
+                    </div>
+                `;
+            }
+            
+            if (data.backup) {
+                html += `
+                    <div class="stream-info" style="margin-top: 15px;">
+                        <h3>💾 Backup Stream (as-cdn21.top)</h3>
+                        <p><strong>Original:</strong></p>
+                        <div class="stream-url">${data.backup.original}</div>
+                        <p style="margin-top: 10px;"><strong>HLS Stream:</strong></p>
+                        <div class="stream-url">${data.backup.hls}</div>
+                        <p style="margin-top: 10px;"><strong>Proxied URL (Use this!):</strong></p>
+                        <div class="stream-url">${data.backup.proxied}</div>
+                    </div>
+                `;
+            }
+            
+            infoDiv.innerHTML = html;
+        }
+        
+        async function extractStream() {
+            const apiUrl = document.getElementById('apiUrl').value.trim();
+            const animeId = document.getElementById('animeId').value.trim();
+            const season = document.getElementById('season').value;
+            const episode = document.getElementById('episode').value;
+            const btn = document.getElementById('extractBtn');
+            
+            if (!apiUrl || !animeId) {
+                showStatus('Please fill in all required fields', 'error');
+                return;
+            }
+            
+            if (currentType === 'tv' && (!season || !episode)) {
+                showStatus('Please enter season and episode numbers', 'error');
+                return;
+            }
+            
+            btn.disabled = true;
+            btn.textContent = '⏳ Extracting...';
+            showStatus('Extracting streams from toonstream.world...', 'loading');
+            
+            try {
+                const params = new URLSearchParams({
+                    id: animeId,
+                    type: currentType
+                });
+                
+                if (currentType === 'tv') {
+                    params.append('season', season);
+                    params.append('episode', episode);
+                }
+                
+                const response = await fetch(`${apiUrl}/api/extract?${params}`);
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    showStatus('✅ Streams extracted successfully!', 'success');
+                    showStreamInfo(data.data);
+                    
+                    // Load video
+                    const streamUrl = data.data.strmup?.proxied || data.data.backup?.proxied;
+                    if (streamUrl) {
+                        loadVideo(streamUrl);
+                    }
+                } else {
+                    showStatus(`❌ Error: ${data.message}`, 'error');
+                }
+            } catch (error) {
+                showStatus(`❌ Error: ${error.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🎬 Extract Stream';
+            }
+        }
+        
+        function loadVideo(streamUrl) {
+            const playerCard = document.getElementById('playerCard');
+            playerCard.style.display = 'block';
+            
+            if (player) {
+                player.dispose();
+            }
+            
+            player = videojs('player', {
+                controls: true,
+                autoplay: false,
+                preload: 'auto',
+                fluid: true
+            });
+            
+            player.src({
+                src: streamUrl,
+                type: 'application/x-mpegURL'
+            });
+            
+            player.on('error', (e) => {
+                showStatus('❌ Video player error. Try the backup stream.', 'error');
+            });
+            
+            // Scroll to player
+            playerCard.scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        // Initialize player
+        window.addEventListener('DOMContentLoaded', () => {
+            player = videojs('player');
+        });
+    </script>
+</body>
+</html>

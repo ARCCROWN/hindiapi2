@@ -1,0 +1,23 @@
+{
+  "version": 2,
+  
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/api2",
+      "destination": "/api/api2.js"
+    },
+    {
+      "source": "/api3",
+      "destination": "/api/api3.js"
+    },
+    
+    {
+      "source": "/api5",
+      "destination": "/api/api5.js"
+    }
+  ]
+}

@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎬 Toonstream API - Demo Player</title>
+    <link href="https://vjs.zencdn.net/8.6.1/video-js.css" rel="stylesheet" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        @media (max-width: 968px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+        }
+        
+        .btn-success {
+            background: #28a745;
+        }
+        
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .video-container {
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        
+        .video-js {
+            width: 100%;
+            height: 500px;
+        }
+        
+        .status {
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-weight: 500;
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .status.loading {
+            background: #fff3cd;
+            color: #856404;
+            border-left: 4px solid #ffc107;
+            display: block;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid #28a745;
+            display: block;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border-left: 4px solid #dc3545;
+            display: block;
+        }
+        
+        .stream-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .stream-info h3 {
+            color: #667eea;
+            margin-bottom: 12px;
+            font-size: 1.1em;
+        }
+        
+        .info-item {
+            margin-bottom: 12px;
+        }
+        
+        .info-label {
+            font-weight: 600;
+            color: #555;
+            font-size: 13px;
+            margin-bottom: 5px;
+        }
+        
+        .info-value {
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            word-break: break-all;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            border: 1px solid #e0e0e0;
+            color: #333;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+        
+        .badge-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .badge-success {
+            background: #28a745;
+            color: white;
+        }
+        
+        .badge-warning {
+            background: #ffc107;
+            color: #333;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 12px;
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .tab.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .quick-test {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .quick-test-btn {
+            padding: 10px;
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 13px;
+        }
+        
+        .quick-test-btn:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        
+        .player-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .player-controls button {
+            flex: 1;
+        }
+        
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎬 Toonstream API Demo Player</h1>
+            <p>Test HLS extraction and CORS-free proxy streaming</p>
+        </div>
+        
+        <div class="card" style="margin-bottom: 20px;">
+            <div class="video-container">
+                <video id="player" class="video-js vjs-big-play-centered" controls preload="auto">
+                    <p class="vjs-no-js">
+                        To view this video please enable JavaScript, and consider upgrading to a web browser that
+                        <a href="https://videojs.com/html5-video-support/" target="_blank">supports HTML5 video</a>
+                    </p>
+                </video>
+            </div>
+            
+            <div class="player-controls">
+                <button class="btn btn-secondary" onclick="player.pause()">⏸️ Pause</button>
+                <button class="btn btn-secondary" onclick="player.play()">▶️ Play</button>
+                <button class="btn btn-secondary" onclick="player.currentTime(0)">⏮️ Restart</button>
+                <button class="btn btn-secondary" onclick="player.requestFullscreen()">⛶ Fullscreen</button>
+            </div>
+        </div>
+        
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('extract')">🔍 Extract & Play</div>
+            <div class="tab" onclick="switchTab('direct')">🎯 Direct URL Test</div>
+            <div class="tab" onclick="switchTab('quick')">⚡ Quick Tests</div>
+        </div>
+        
+        <div class="grid">
+            <!-- Extract Tab -->
+            <div id="extractTab" class="tab-content active">
+                <div class="card">
+                    <h2>🔍 Extract from Toonstream</h2>
+                    
+                    <div class="form-group">
+                        <label>API URL:</label>
+                        <input type="text" id="apiUrl" value="http://localhost:3000" placeholder="https://your-api.vercel.app">
+                        <small style="color: #666; display: block; margin-top: 5px;">
+                            Local: http://localhost:3000 | Vercel: https://your-api.vercel.app
+                        </small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Type:</label>
+                        <select id="contentType" onchange="toggleEpisodeFields()">
+                            <option value="tv">TV Episode</option>
+                            <option value="movie">Movie</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Anime/Movie ID:</label>
+                        <input type="text" id="animeId" value="summer-time-rendering-season-1-117933" placeholder="summer-time-rendering-season-1-117933">
+                    </div>
+                    
+                    <div id="episodeFields">
+                        <div class="form-group">
+                            <label>Season:</label>
+                            <input type="number" id="season" value="1" min="1">
+                        </div>
+                        <div class="form-group">
+                            <label>Episode:</label>
+                            <input type="number" id="episode" value="2" min="1">
+                        </div>
+                    </div>
+                    
+                    <button class="btn" onclick="extractAndPlay()" id="extractBtn">
+                        🎬 Extract & Play
+                    </button>
+                    
+                    <div id="extractStatus"></div>
+                </div>
+            </div>
+            
+            <!-- Direct URL Tab -->
+            <div id="directTab" class="tab-content">
+                <div class="card">
+                    <h2>🎯 Test Direct Proxy URL</h2>
+                    
+                    <div class="form-group">
+                        <label>Proxied Stream URL:</label>
+                        <textarea id="directUrl" placeholder="http://localhost:3000/api/proxy?url=..."></textarea>
+                        <small style="color: #666; display: block; margin-top: 5px;">
+                            Paste the proxied URL from extraction result
+                        </small>
+                    </div>
+                    
+                    <button class="btn" onclick="playDirectUrl()">
+                        ▶️ Play URL
+                    </button>
+                    
+                    <div id="directStatus"></div>
+                </div>
+            </div>
+            
+            <!-- Quick Tests Tab -->
+            <div id="quickTab" class="tab-content">
+                <div class="card">
+                    <h2>⚡ Quick Test Examples</h2>
+                    
+                    <p style="margin-bottom: 15px; color: #666;">
+                        Click to quickly test with pre-configured examples:
+                    </p>
+                    
+                    <div class="quick-test">
+                        <button class="quick-test-btn" onclick="quickTest('summer-time-rendering-season-1-117933', 'tv', 1, 2)">
+                            Summer Time Rendering<br>S1E2
+                        </button>
+                        <button class="quick-test-btn" onclick="quickTest('summer-time-rendering-season-1-117933', 'tv', 1, 1)">
+                            Summer Time Rendering<br>S1E1
+                        </button>
+                        <button class="quick-test-btn" onclick="quickTest('summer-time-rendering-season-1-117933', 'tv', 1, 3)">
+                            Summer Time Rendering<br>S1E3
+                        </button>
+                    </div>
+                    
+                    <div id="quickStatus"></div>
+                </div>
+            </div>
+            
+            <!-- Stream Info -->
+            <div class="card">
+                <h2>📊 Stream Information</h2>
+                <div id="streamInfo">
+                    <p style="color: #999; text-align: center; padding: 40px 20px;">
+                        No stream loaded yet. Extract or play a stream to see details.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://vjs.zencdn.net/8.6.1/video.min.js"></script>
+    <script>
+        let player;
+        let currentStreamData = null;
+        
+        // Initialize player
+        window.addEventListener('DOMContentLoaded', () => {
+            player = videojs('player', {
+                controls: true,
+                autoplay: false,
+                preload: 'auto',
+                fluid: false,
+                responsive: true,
+                html5: {
+                    vhs: {
+                        overrideNative: true
+                    },
+                    nativeAudioTracks: false,
+                    nativeVideoTracks: false
+                }
+            });
+            
+            player.on('loadedmetadata', () => {
+                showStatus('extractStatus', '✅ Stream loaded successfully!', 'success');
+            });
+            
+            player.on('error', (e) => {
+                const error = player.error();
+                showStatus('extractStatus', `❌ Player error: ${error.message || 'Unknown error'}`, 'error');
+            });
+            
+            player.on('playing', () => {
+                console.log('▶️ Playing...');
+            });
+        });
+        
+        function switchTab(tab) {
+            // Update tab buttons
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // Update tab content
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.getElementById(tab + 'Tab').classList.add('active');
+        }
+        
+        function toggleEpisodeFields() {
+            const type = document.getElementById('contentType').value;
+            const fields = document.getElementById('episodeFields');
+            fields.style.display = type === 'tv' ? 'block' : 'none';
+        }
+        
+        function showStatus(elementId, message, type) {
+            const statusDiv = document.getElementById(elementId);
+            statusDiv.className = `status ${type}`;
+            statusDiv.innerHTML = message;
+        }
+        
+        function showStreamInfo(data) {
+            let html = '';
+            
+            if (data.strmup) {
+                html += `
+                    <div class="stream-info">
+                        <h3>📺 Primary Stream (strmup.to) <span class="badge badge-primary">Active</span></h3>
+                        <div class="info-item">
+                            <div class="info-label">Original URL:</div>
+                            <div class="info-value">${data.strmup.original}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">HLS Stream:</div>
+                            <div class="info-value">${data.strmup.hls}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Proxied URL (CORS-free):</div>
+                            <div class="info-value">${data.strmup.proxied}</div>
+                        </div>
+                        <div class="btn-group" style="margin-top: 10px;">
+                            <button class="btn btn-success" onclick="playStream('${data.strmup.proxied}')">
+                                ▶️ Play Primary
+                            </button>
+                            <button class="btn btn-secondary" onclick="copyToClipboard('${data.strmup.proxied}')">
+                                📋 Copy URL
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            if (data.backup) {
+                html += `
+                    <div class="stream-info" style="margin-top: 15px;">
+                        <h3>💾 Backup Stream (as-cdn21) <span class="badge badge-warning">Backup</span></h3>
+                        <div class="info-item">
+                            <div class="info-label">Original URL:</div>
+                            <div class="info-value">${data.backup.original}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">HLS Stream:</div>
+                            <div class="info-value">${data.backup.hls}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Proxied URL (CORS-free):</div>
+                            <div class="info-value">${data.backup.proxied}</div>
+                        </div>
+                        <div class="btn-group" style="margin-top: 10px;">
+                            <button class="btn btn-success" onclick="playStream('${data.backup.proxied}')">
+                                ▶️ Play Backup
+                            </button>
+                            <button class="btn btn-secondary" onclick="copyToClipboard('${data.backup.proxied}')">
+                                📋 Copy URL
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            document.getElementById('streamInfo').innerHTML = html;
+        }
+        
+        async function extractAndPlay() {
+            const apiUrl = document.getElementById('apiUrl').value.trim();
+            const animeId = document.getElementById('animeId').value.trim();
+            const type = document.getElementById('contentType').value;
+            const season = document.getElementById('season').value;
+            const episode = document.getElementById('episode').value;
+            const btn = document.getElementById('extractBtn');
+            
+            if (!apiUrl || !animeId) {
+                showStatus('extractStatus', '❌ Please fill in all required fields', 'error');
+                return;
+            }
+            
+            if (type === 'tv' && (!season || !episode)) {
+                showStatus('extractStatus', '❌ Please enter season and episode numbers', 'error');
+                return;
+            }
+            
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Extracting...';
+            showStatus('extractStatus', '⏳ Extracting streams from toonstream.world...', 'loading');
+            
+            try {
+                const params = new URLSearchParams({
+                    id: animeId,
+                    type: type
+                });
+                
+                if (type === 'tv') {
+                    params.append('season', season);
+                    params.append('episode', episode);
+                }
+                
+                const response = await fetch(`${apiUrl}/api/extract?${params}`);
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    currentStreamData = data.data;
+                    showStatus('extractStatus', '✅ Streams extracted successfully!', 'success');
+                    showStreamInfo(data.data);
+                    
+                    // Auto-play primary stream
+                    const streamUrl = data.data.strmup?.proxied || data.data.backup?.proxied;
+                    if (streamUrl) {
+                        playStream(streamUrl);
+                    }
+                } else {
+                    showStatus('extractStatus', `❌ Error: ${data.message}`, 'error');
+                }
+            } catch (error) {
+                showStatus('extractStatus', `❌ Error: ${error.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '🎬 Extract & Play';
+            }
+        }
+        
+        function playDirectUrl() {
+            const url = document.getElementById('directUrl').value.trim();
+            
+            if (!url) {
+                showStatus('directStatus', '❌ Please enter a proxied URL', 'error');
+                return;
+            }
+            
+            showStatus('directStatus', '⏳ Loading stream...', 'loading');
+            playStream(url);
+            
+            // Show info
+            document.getElementById('streamInfo').innerHTML = `
+                <div class="stream-info">
+                    <h3>🎯 Direct URL Test</h3>
+                    <div class="info-item">
+                        <div class="info-label">Stream URL:</div>
+                        <div class="info-value">${url}</div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function quickTest(id, type, season, episode) {
+            document.getElementById('animeId').value = id;
+            document.getElementById('contentType').value = type;
+            document.getElementById('season').value = season;
+            document.getElementById('episode').value = episode;
+            
+            switchTab('extract');
+            document.querySelectorAll('.tab')[0].click();
+            
+            setTimeout(() => extractAndPlay(), 100);
+        }
+        
+        function playStream(url) {
+            console.log('Loading stream:', url);
+            
+            player.src({
+                src: url,
+                type: 'application/x-mpegURL'
+            });
+            
+            player.load();
+            
+            // Scroll to player
+            document.querySelector('.video-container').scrollIntoView({ 
+                behavior: 'smooth',
+                block: 'center'
+            });
+        }
+        
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                alert('✅ URL copied to clipboard!');
+            }).catch(err => {
+                alert('❌ Failed to copy: ' + err);
+            });
+        }
+    </script>
+</body>
+</html>
